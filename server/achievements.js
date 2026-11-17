@@ -1,4 +1,3 @@
-// achievements.js - the 12 badges and the rule for unlocking each one.
 // Badges are worked out from the captain's saved record, so they can never get out of step.
 const { getRecord, getRank } = require("./scores");
 
