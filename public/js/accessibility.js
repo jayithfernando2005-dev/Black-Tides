@@ -1,4 +1,3 @@
-// accessibility.js - turns the accessibility settings into classes on <body>, so the CSS
 // can change colours, text size and motion; the battle reads the same settings for its
 // canvas drawing (palette() below).
 import { getSettings } from "./settings.js";
