@@ -111,6 +111,11 @@ The server is in charge, so the browser cannot skip ahead:
 
 Put the files in `public/audio/` as `the-buccaneers-haul.mp3` and `pirates.mp3`.
 
+## Use of AI
+
+Parts of this code were written with help from Claude (Anthropic), as allowed for this
+assignment. Each file says what it does; I can explain every part of it.
+
 ## Captain portraits
 
 Captains can change their portrait on the Captain Profile screen (the **Change portrait** button, or click the porthole).
@@ -155,7 +160,7 @@ One sonar picture per day, the same for every captain (menu → **Daily challeng
 npm test
 ```
 
-Runs 26 tests with Node's built-in test runner (`node --test`), from the `tests` folder. Each test file starts the real server on a spare port with a throwaway in-memory database and a pretend Fish API and weather service, so the tests need no internet and never touch `blacktides.db`. They check accounts and password hashing, guest limits, fake pictures, that puzzle answers never reach the browser, campaign anti-cheat, the Daily Challenge rules, the live news stream, and the weather rules.
+Runs 59 tests with Node's built-in test runner (`node --test`), from the `tests` folder. Each test file starts the real server on a spare port with a throwaway in-memory database and a pretend Fish API and weather service, so the tests need no internet and never touch `blacktides.db`. They check accounts and password hashing, guest limits, fake pictures, that puzzle answers never reach the browser, campaign anti-cheat, the Daily Challenge rules, the live news stream, and the weather rules.
 
 `server.js` only starts the server; the routes live in `server/app.js`, so the tests can start the same app. The Fish API and weather addresses can be changed with the `FISH_API_URL` and `WEATHER_API_URL` environment variables (the tests use this).
 
@@ -199,3 +204,11 @@ Runs 26 tests with Node's built-in test runner (`node --test`), from the `tests`
 - **Statistics** (Profile → Statistics): SVG charts drawn by hand: score over the last 30 battles, battles per day, favourite waters and sonar accuracy (`GET /api/stats`).
 
 Tests: `npm test` now runs 49 tests (new: quests, ship customisation, the weekly tournament and statistics).
+
+## Gamification: promotions, unlocks, stage stars and the Captain's Riddle
+
+- **Rank unlocks.** Sail colours and flags are now earned: each rank (Deckhand to Admiral) unlocks something, and the Kraken flag needs 18 campaign stars (`server/unlocks.js`). The Shipyard shows locked items with a padlock, and the server refuses a locked choice (`POST /api/profile/ship` answers 403). `GET /api/unlocks` lists what is open. Rewards are only for looks, never power, so the leaderboard stays fair.
+- **Promotion ceremony.** `server/promotion.js` is middleware: after any POST by a captain it compares their rank with the rank they were last told about (`users.rank_level`). If it went up, the reply gets a `promotion` field and live sea news announces `rank:up`. In the browser, `api.js` emits a `rank:up` event for any reply with a promotion, and `promotion.js` shows the ceremony (it waits until a battle is over).
+- **Stage stars.** Each won stage earns 1 to 3 stars: win; finish with at least half your hull; a perfect sonar (at least one reload, no wrong count). The sonar star is counted on the server during the stage run, and the best result per stage is kept in the `stage_stars` table. Stars show on the end panel, the campaign map and the progress list, and give XP.
+- **Captain's Riddle (Open Trivia DB).** On the Daily Challenge screen, captains get one trivia question a day from the free Open Trivia DB API (no key), through our server: `GET /api/riddle` and `POST /api/riddle/answer`. The right answer stays in the session. A right answer pays 20 gold, plus 10 for each day of a streak (up to 70). `server/triviaApi.js` keeps a cache of questions refilled in the background (the service allows one request every 5 seconds), uses a session token so questions do not repeat, decodes the `url3986` text, and falls back to built-in questions if the service is down. `TRIVIA_API_URL` and `TRIVIA_GAP_MS` let the tests use a pretend service.
+- **XP.** Riddles solved (15 XP each) and campaign stars (20 XP each) now count towards rank. The end panel shows the XP a battle earned and the rank bar.

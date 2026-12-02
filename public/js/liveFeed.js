@@ -1,3 +1,4 @@
+// AI note: written with help from Claude (Anthropic), as allowed for this assignment.
 // liveFeed.js - "Live sea news". The browser keeps one connection open to the server
 // (Server-Sent Events, GET /api/live). Whenever something happens to ANY captain, the
 // server pushes an event down that connection; this file turns it into an event on our
@@ -23,6 +24,10 @@ function describe(item) {
       if (item.username === me) return { icon: "⚔", text: "You overtook your rival " + item.rival + "!" };
       return null;
     case "daily:solved": return { icon: "🐟", text: who + " solved today's Daily Challenge in " + Number(item.seconds).toFixed(1) + " s (#" + item.rank + ")" };
+    case "rank:up":
+      // your own promotion has its own ceremony, so only other captains get a pop-up
+      if (item.username === me) return null;
+      return { icon: "🎖", text: "Captain " + item.username + " was promoted to " + item.title + "!" };
     default: return null;
   }
 }

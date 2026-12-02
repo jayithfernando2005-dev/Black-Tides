@@ -1,3 +1,4 @@
+// AI note: written with help from Claude (Anthropic), as allowed for this assignment.
 // campaign.js - the Naval Campaign Map. Shows the nine stages on the parchment map:
 // won stages get a green tick, the next stage is the "current target", later ones are
 // locked. The server (GET /api/campaign) says how far the captain has got; this file
@@ -18,7 +19,7 @@ const ICONS = {
 const MAP_W = 770;
 const MAP_H = 486;
 
-let campaign = { unlocked: 1, total: 9, stages: [] };
+let campaign = { unlocked: 1, total: 9, stages: [], stars: {}, totalStars: 0, maxStars: 27, starRules: [] };
 let selected = 1;
 let voyage = { mode: "endless", stage: null };      // what the next "Set sail" plays
 
@@ -36,6 +37,18 @@ export function chooseEndless() {
 }
 export function stageById(id) {
   return campaign.stages.find((s) => s.id === id) || null;
+}
+
+// Three little stars: gold for each one earned on that stage (best result).
+function starStrip(count) {
+  const strip = make("span", "node-stars");
+  strip.setAttribute("aria-hidden", "true");
+  for (let i = 1; i <= 3; i++) strip.append(make("i", i <= count ? "on" : "off"));
+  return strip;
+}
+
+function starsOn(stage) {
+  return (campaign.stars && campaign.stars[stage.id]) || 0;
 }
 
 // The stage's twists, in words.
@@ -88,7 +101,7 @@ function drawNodes() {
     node.type = "button";
     node.style.left = (100 * x / MAP_W) + "%";
     node.style.top = (100 * y / MAP_H) + "%";
-    node.setAttribute("aria-label", "Stage " + stage.id + ": " + stage.name + (state === "won" ? ", won" : state === "current" ? ", current target" : ", locked"));
+    node.setAttribute("aria-label", "Stage " + stage.id + ": " + stage.name + (state === "won" ? ", won with " + starsOn(stage) + " of 3 stars" : state === "current" ? ", current target" : ", locked"));
 
     const ring = make("span", "node-ring");
     const icon = make("img", "node-icon");
@@ -99,6 +112,7 @@ function drawNodes() {
     ring.append(make("span", "node-level", "L" + stage.id));
     if (state === "won") ring.append(make("span", "node-tick", "✓"));
     node.append(ring, make("span", "node-ribbon", stage.name));
+    if (state === "won") node.append(starStrip(starsOn(stage)));
     if (state === "current") node.append(make("span", "node-target", "Current target"));
 
     node.addEventListener("click", () => select(stage.id));
@@ -127,7 +141,10 @@ function select(id) {
   orders.replaceChildren(
     make("b", "", "Stage " + stage.id + " · " + stage.name),
     make("span", "", " — Win " + stage.waves + " waves. " + stage.text),
-    make("em", "", "  " + [...twists(stage), "Reward " + (stateOf(stage) === "won" ? 10 * stage.id : 40 * stage.id) + " gold"].join(" · "))
+    make("em", "", "  " + [...twists(stage), "Reward " + (stateOf(stage) === "won" ? 10 * stage.id : 40 * stage.id) + " gold"].join(" · ")),
+    make("small", "map-star-goal", stateOf(stage) === "won" && starsOn(stage) === 3
+      ? "  ★★★ Mastered!"
+      : "  Stars: " + "★".repeat(starsOn(stage)) + "☆".repeat(3 - starsOn(stage)) + " — " + campaign.starRules.slice(1).join("; ") + ".")
   );
   drawNodes();
 }
@@ -138,7 +155,7 @@ function drawProgressPanel() {
   for (const stage of campaign.stages) {
     const state = stateOf(stage);
     const row = make("li", state);
-    row.append(make("span", "", stage.id + ". " + stage.name), make("b", "", state === "won" ? "Won ✓" : state === "current" ? "Current target" : "Locked"));
+    row.append(make("span", "", stage.id + ". " + stage.name), make("b", "", state === "won" ? "Won " + "★".repeat(starsOn(stage)) + "☆".repeat(3 - starsOn(stage)) : state === "current" ? "Current target" : "Locked"));
     list.appendChild(row);
   }
 }
@@ -170,7 +187,7 @@ export async function showMap() {
     return;
   }
   const won = Math.min(campaign.unlocked - 1, campaign.total);
-  $("map-count").textContent = "Campaign progress: " + won + " of " + campaign.total + " victories";
+  $("map-count").textContent = "Campaign progress: " + won + " of " + campaign.total + " victories · ★ " + campaign.totalStars + " of " + campaign.maxStars + " stars";
   const done = campaign.unlocked > campaign.total;
   if (voyage.mode !== "stage" || !voyage.stage || voyage.stage.id > campaign.unlocked) {
     selected = done ? campaign.total : campaign.unlocked;

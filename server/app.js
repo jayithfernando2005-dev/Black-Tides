@@ -1,3 +1,6 @@
+// AI note: written with help from Claude (Anthropic), as allowed for this assignment.
+// app.js - builds the Black Tides web application (all the routes), without starting it.
+// server.js starts it on port 3000; the automated tests start it on a spare port.
 const express = require("express");
 const session = require("express-session");
 const authRoutes = require("./authRoutes");
@@ -15,11 +18,14 @@ const saveRoutes = require("./saveRoutes");
 const questRoutes = require("./questRoutes");
 const shipRoutes = require("./shipRoutes").router;
 const statsRoutes = require("./statsRoutes");
+const riddleRoutes = require("./riddleRoutes");
+const { promotionCheck } = require("./promotion");
 
 const requestLog = require("./requestLog");
 
 const app = express();
 
+// Read JSON that the browser sends to us.
 app.use(express.json());
 
 // Give each player a session, remembered with a cookie.
@@ -41,8 +47,14 @@ if (process.env.LOG_REQUESTS !== "0") {
   app.use(requestLog);
 }
 
+// Send any file inside the "public" folder to the browser.
 app.use(express.static("public"));
 
+// Promotions: after any POST, check whether the captain has risen in rank (promotion.js).
+// It wraps the reply, so it must come before the routes.
+app.use("/api", promotionCheck);
+
+// Every address starting with /api is handled by our own routes.
 app.use("/api", authRoutes);
 app.use("/api", puzzleRoutes);
 app.use("/api", progressRoutes);
@@ -58,5 +70,6 @@ app.use("/api", saveRoutes);
 app.use("/api", questRoutes);
 app.use("/api", shipRoutes);
 app.use("/api", statsRoutes);
+app.use("/api", riddleRoutes);
 
 module.exports = app;

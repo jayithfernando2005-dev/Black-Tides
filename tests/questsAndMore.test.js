@@ -1,3 +1,4 @@
+// AI note: written with help from Claude (Anthropic), as allowed for this assignment.
 // questsAndMore.test.js - daily quests, ship customisation, the weekly tournament and statistics.
 const { test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
@@ -72,9 +73,9 @@ test("silly quest numbers are ignored and bad scores refused", async () => {
 
 test("ship customisation is saved and shown on the captain page", async () => {
   const { captain, name } = await newCaptain();
-  assert.equal((await captain.post("/api/profile/ship", { name: "Sea Serpent", sail: "crimson", flag: "kraken" })).status, 200);
+  assert.equal((await captain.post("/api/profile/ship", { name: "Sea Serpent", sail: "crimson", flag: "swords" })).status, 200);
   const page = await captain.get("/api/captains/" + name);
-  assert.deepEqual(page.body.ship, { name: "Sea Serpent", sail: "crimson", flag: "kraken" });
+  assert.deepEqual(page.body.ship, { name: "Sea Serpent", sail: "crimson", flag: "swords" });
   assert.equal((await captain.post("/api/profile/ship", { name: "<script>", sail: "crimson", flag: "kraken" })).status, 400);
   assert.equal((await captain.post("/api/profile/ship", { name: "Ok", sail: "purple", flag: "kraken" })).status, 400);
   assert.equal((await new Captain(game.base).post("/api/profile/ship", { name: "x", sail: "white", flag: "skull" })).status, 401);

@@ -1,3 +1,4 @@
+// AI note: written with help from Claude (Anthropic), as allowed for this assignment.
 // puzzleRoutes.js - the web addresses the game calls for sonar puzzles.
 const express = require("express");
 const { recordQuestStats } = require("./quests");
@@ -54,6 +55,13 @@ router.post("/puzzle/answer", (req, res) => {
     progress.chestsRight += 1;
   }
   saveProgress(req, progress);
+
+  // During a campaign stage, count the sonar answers for the "perfect sonar" star.
+  const run = req.session.campaignRun;
+  if (run) {
+    if (fishCorrect) run.sonarSolved = (run.sonarSolved || 0) + 1;
+    else run.sonarWrong = (run.sonarWrong || 0) + 1;
+  }
 
   const result = { fishCorrect: fishCorrect, chestCorrect: chestCorrect };
   if (fishCorrect) {

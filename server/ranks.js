@@ -1,3 +1,4 @@
+// AI note: written with help from Claude (Anthropic), as allowed for this assignment.
 // ranks.js - captain ranks. Everything a captain does earns XP (experience), and enough XP
 // raises their rank from Deckhand up to Admiral. XP is always worked out on the server
 // from saved records, so it cannot be faked.
@@ -23,7 +24,9 @@ const XP_RULES = {
   perBossSunk: 50,
   perPuzzleSolved: 10,
   perStageWon: 150,
-  perDailyFinished: 50
+  perDailyFinished: 50,
+  perRiddleSolved: 15,
+  perStar: 20
 };
 
 function totalScore(userId) {
@@ -32,6 +35,14 @@ function totalScore(userId) {
 
 function dailyFinished(userId) {
   return db.prepare("SELECT COUNT(*) AS count FROM daily_results WHERE user_id = ? AND seconds IS NOT NULL").get(userId).count;
+}
+
+function riddlesSolved(userId) {
+  return db.prepare("SELECT COUNT(*) AS count FROM riddle_results WHERE user_id = ? AND correct = 1").get(userId).count;
+}
+
+function starsEarned(userId) {
+  return db.prepare("SELECT COALESCE(SUM(stars), 0) AS total FROM stage_stars WHERE user_id = ?").get(userId).total;
 }
 
 // A captain's XP from their saved records.
@@ -43,7 +54,9 @@ function xpFor(userId) {
     record.bosses * XP_RULES.perBossSunk +
     progress.puzzlesSolved * XP_RULES.perPuzzleSolved +
     (progress.campaign - 1) * XP_RULES.perStageWon +
-    dailyFinished(userId) * XP_RULES.perDailyFinished;
+    dailyFinished(userId) * XP_RULES.perDailyFinished +
+    riddlesSolved(userId) * XP_RULES.perRiddleSolved +
+    starsEarned(userId) * XP_RULES.perStar;
 }
 
 // The rank for an amount of XP: { title, level (1-8), xp, next, nextTitle, progress (0-1) }.

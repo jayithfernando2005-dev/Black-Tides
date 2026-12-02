@@ -1,6 +1,8 @@
+// AI note: written with help from Claude (Anthropic), as allowed for this assignment.
 // api.js - every request from the browser to OUR server goes through this file.
 // The browser never talks to the Fish API directly; the server does that,
 // so the answers to a sonar puzzle never reach the browser.
+import { emit } from "./events.js";
 
 // Sends a request and returns the JSON reply.
 // If the server says something went wrong, its error message is thrown.
@@ -14,6 +16,11 @@ async function request(url, options) {
   }
   if (!response.ok) {
     throw new Error(reply.error || "Request failed: " + response.status);
+  }
+  // Any reply can carry a promotion (the server adds it after XP went up, see
+  // server/promotion.js). Announce it as an event; promotion.js shows the ceremony.
+  if (reply && reply.promotion) {
+    emit("rank:up", reply.promotion);
   }
   return reply;
 }
@@ -126,9 +133,10 @@ export function startStage(id) {
   return postJson("/api/campaign/start", { stage: id });
 }
 
-// Returns { firstClear, reward, gold, unlocked, nextStage, campaignWon }.
-export function completeStage(id) {
-  return postJson("/api/campaign/complete", { stage: id });
+// Returns { firstClear, reward, gold, unlocked, nextStage, campaignWon, stars, newUnlocks }.
+// hullRatio (0 to 1) is used for the second star.
+export function completeStage(id, hullRatio) {
+  return postJson("/api/campaign/complete", { stage: id, hullRatio: hullRatio });
 }
 
 // ----- Captain portrait -----
@@ -218,6 +226,11 @@ export function claimQuest(key) {
 
 // ----- Ship customisation -----
 
+// { rank, level, stars, items: [{ type, key, unlocked, need }] }
+export function getUnlocks() {
+  return getJson("/api/unlocks");
+}
+
 export function saveShip(look) {
   return postJson("/api/profile/ship", look);
 }
@@ -240,4 +253,16 @@ export function getStats() {
 // Captains to choose a rival from: { captains: [{ username, rank, bestScore, isMe, isRival, ... }] }
 export function searchCaptains(text) {
   return getJson("/api/captains?search=" + encodeURIComponent(text || ""));
+}
+
+// ----- The Captain's Riddle (Open Trivia DB, through our server) -----
+
+// { status: "open", question, answers, category, difficulty, streak, reward } or { status: "done", correct, gold, streak }
+export function getRiddle() {
+  return getJson("/api/riddle");
+}
+
+// Returns { correct, answer, gold, streak }.
+export function answerRiddle(answer) {
+  return postJson("/api/riddle/answer", { answer: answer });
 }

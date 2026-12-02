@@ -1,3 +1,4 @@
+// AI note: written with help from Claude (Anthropic), as allowed for this assignment.
 // screens.js - every screen and the navigation between them.
 // Each screen has its own address (#/menu, #/leaderboard, ...), so the
 // browser's Back and Forward buttons work, and Escape returns to the menu.
@@ -23,6 +24,7 @@ import { showShipCustomise } from "./shipCustomise.js";
 import { showStory, storySeen } from "./story.js";
 import { showStats } from "./stats.js";
 import { showQuests } from "./quests.js";
+import { showRiddle } from "./riddle.js";
 import { showMap, getVoyage, advanceTo, chooseStage, chooseEndless } from "./campaign.js";
 
 let lastVoyage = null;     // the voyage that just ended, for "Play again"
@@ -181,6 +183,7 @@ const loaders = {
   daily() {
     showDaily(player.username);
     showQuests(Boolean(player.username));
+    showRiddle(Boolean(player.username));
   },
 
   captain(name) {
@@ -508,6 +511,32 @@ $("share-button").addEventListener("click", async () => {
   $("share-button").disabled = false;
 });
 
+// The 1-3 stars a won stage earned, with which rule each star is for.
+function showStars(stars) {
+  $("over-stars").hidden = !stars;
+  if (!stars) return;
+  $("over-star-row").replaceChildren(...stars.earned.map((got, i) => {
+    const star = document.createElement("i");
+    star.className = got ? "on" : "off";
+    star.style.animationDelay = (0.3 + i * 0.35) + "s";
+    return star;
+  }));
+  $("over-star-rules").replaceChildren(...stars.rules.map((rule, i) => {
+    const item = document.createElement("li");
+    item.className = stars.earned[i] ? "on" : "off";
+    item.textContent = (stars.earned[i] ? "★ " : "☆ ") + rule;
+    return item;
+  }));
+  if (stars.count < stars.best) {
+    const item = document.createElement("li");
+    item.className = "best";
+    item.textContent = "Your best on this stage: " + stars.best + " stars";
+    $("over-star-rules").append(item);
+  }
+  $("over-stars").setAttribute("aria-label", stars.count + " of 3 stars");
+  for (let i = 0; i < stars.count; i++) setTimeout(() => sounds.coin(), 300 + i * 350);
+}
+
 on("battle:over", async (summary) => {
   lastSummary = summary;
   $("over-wave").textContent = summary.wave;
@@ -546,6 +575,11 @@ on("battle:over", async (summary) => {
     $("over-victory").textContent = "Stage " + stage.id + " · " + stage.name + " lost. Win " + stage.waves + " waves to unlock the next stage.";
   }
   $("over-victory").hidden = !stage;
+  showStars(stage && summary.victory && result ? result.stars : null);
+  if (result && result.newUnlocks && result.newUnlocks.length) {
+    emit("unlock:new", { unlocks: result.newUnlocks, reason: result.stars.total + " campaign stars" });
+  }
+  $("over-xp").hidden = true;
   $("over-panel").hidden = false;
   ($("next-stage-button").hidden ? $("again-button") : $("next-stage-button")).focus();
 
@@ -560,6 +594,11 @@ on("battle:over", async (summary) => {
     $("over-best").hidden = !result.personalBest;
     for (const quest of result.questsCompleted || []) {
       showToast("📜", "Quest complete: " + quest + "! Claim your gold on the Daily Challenge screen.", true);
+    }
+    if (result.xp) {
+      $("over-xp-gain").textContent = "+" + result.xp.gained.toLocaleString("en-GB") + " XP";
+      renderRank($("over-xp-rank"), result.xp.rank);
+      $("over-xp").hidden = false;
     }
     if (result.newAchievements.length > 0) {
       $("over-badges").textContent = "New achievement: " + result.newAchievements.join(", ");

@@ -1,13 +1,17 @@
+// AI note: written with help from Claude (Anthropic), as allowed for this assignment.
 // helpers.js - shared set-up for the automated tests (run them with: npm test).
 // Each test file starts the real game server on a spare port, with:
 //   - a throwaway database in memory (the real blacktides.db is never touched),
-//   - a pretend Fish API and a pretend weather service, so no internet is needed
+//   - a pretend Fish API, weather service and trivia service, so no internet is needed
 //     and the tests always know the right answers.
 const http = require("node:http");
 
 // The answers the pretend Fish API gives. Tests can change them.
 const fish = { count: 7, chests: 2, calls: 0 };
 const weather = { code: 95, wind: 41, temperature: 28, calls: 0 };
+// The pretend Open Trivia DB: always the same question, text encoded like the real one (url3986).
+const trivia = { calls: 0, code: 0 };
+const enc = (text) => encodeURIComponent(text);
 
 function listen(server) {
   return new Promise((resolve) => server.listen(0, "127.0.0.1", () => resolve(server.address().port)));
@@ -17,7 +21,14 @@ function listen(server) {
 async function startGame() {
   const pretend = http.createServer((req, res) => {
     res.setHeader("Content-Type", "application/json");
-    if (req.url.startsWith("/fish")) {
+    if (req.url.startsWith("/trivia/api_token.php")) {
+      res.end(JSON.stringify({ response_code: 0, token: "pretend-token" }));
+    } else if (req.url.startsWith("/trivia/api.php")) {
+      trivia.calls += 1;
+      const item = { category: enc("Geography"), difficulty: enc("easy"), question: enc("Which \"sea\" is the saltiest?"),
+        correct_answer: enc("Dead Sea"), incorrect_answers: [enc("Red Sea"), enc("Black Sea"), enc("North Sea")] };
+      res.end(JSON.stringify({ response_code: trivia.code, results: trivia.code === 0 ? Array(10).fill(item) : [] }));
+    } else if (req.url.startsWith("/fish")) {
       fish.calls += 1;
       res.end(JSON.stringify({ question: "https://example.com/puzzle" + fish.calls + ".png", fish: String(fish.count), chest: String(fish.chests) }));
     } else {
@@ -32,6 +43,8 @@ async function startGame() {
   process.env.LOG_REQUESTS = "0";                 // keep the test output clean
   process.env.FISH_API_URL = "http://127.0.0.1:" + pretendPort + "/fish";
   process.env.WEATHER_API_URL = "http://127.0.0.1:" + pretendPort + "/weather";
+  process.env.TRIVIA_API_URL = "http://127.0.0.1:" + pretendPort + "/trivia/api.php";
+  process.env.TRIVIA_GAP_MS = "0";                // no 5-second wait between pretend calls
 
   const app = require("../server/app");
   const server = http.createServer(app);
@@ -81,4 +94,4 @@ function newName(prefix = "cap") {
   return (prefix + counter + "_" + Math.floor(Math.random() * 1000)).slice(0, 20);
 }
 
-module.exports = { startGame, Captain, newName, fish, weather };
+module.exports = { startGame, Captain, newName, fish, weather, trivia };

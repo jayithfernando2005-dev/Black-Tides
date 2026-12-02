@@ -1,3 +1,4 @@
+// AI note: written with help from Claude (Anthropic), as allowed for this assignment.
 // liveEvents.js - "Live sea news". When something worth telling happens anywhere on the
 // server (a new captain, a stage conquered, a record score, a Daily Challenge solved), the
 // route that saw it calls publish(). Every open game gets the news at once through
@@ -13,7 +14,7 @@ const { EventEmitter } = require("node:events");
 const news = new EventEmitter();
 news.setMaxListeners(500);              // one listener per open browser tab
 
-const KINDS = ["captain:joined", "stage:cleared", "score:record", "flagship:sunk", "daily:solved", "rival:passed"];
+const KINDS = ["captain:joined", "stage:cleared", "score:record", "flagship:sunk", "daily:solved", "rival:passed", "rank:up"];
 let nextId = 1;
 
 // Announce something to every open game. data must contain only safe, plain values.

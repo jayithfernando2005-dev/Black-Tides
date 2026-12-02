@@ -1,7 +1,8 @@
+// AI note: written with help from Claude (Anthropic), as allowed for this assignment.
 // scoreRoutes.js - saving battle results, a captain's profile, achievements and the leaderboard.
 const express = require("express");
 const { publish } = require("./liveEvents");
-const { rankOf } = require("./ranks");
+const { rankOf, xpFor } = require("./ranks");
 const { recordQuestStats } = require("./quests");
 const { tournament } = require("./weekly");
 const { rivalsPassed } = require("./captainRoutes");
@@ -49,6 +50,7 @@ router.post("/scores", requireLogin, (req, res) => {
   }
 
   const before = unlockedKeys(req);
+  const xpBefore = xpFor(req.session.userId);
   const previousBest = getRecord(req.session.userId).bestScore;
 
   // The captain comes from the session, never from the browser,
@@ -85,7 +87,9 @@ router.post("/scores", requireLogin, (req, res) => {
     saved: true,
     personalBest: personalBest,
     questsCompleted: questsCompleted,
-    newAchievements: newlyUnlocked
+    newAchievements: newlyUnlocked,
+    // XP from this battle, and the rank bar to show on the end panel
+    xp: { gained: xpFor(req.session.userId) - xpBefore, rank: rankOf(req.session.userId) }
   });
 });
 

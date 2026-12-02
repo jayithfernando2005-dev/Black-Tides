@@ -1,3 +1,4 @@
+// AI note: written with help from Claude (Anthropic), as allowed for this assignment.
 // adminRoutes.js - the admin ("harbour master") page. Admins can see every captain, reset
 // a captain's progress, rename a captain with a bad name, or remove an account.
 // Other admins cannot be changed from here, and an admin cannot remove themselves.
@@ -45,6 +46,7 @@ router.post("/admin/captains/:name/reset", requireAdmin, (req, res) => {
   const user = targetCaptain(req, res);
   if (!user) return;
   saveProgressFor(user.id, emptyProgress());
+  db.prepare("DELETE FROM stage_stars WHERE user_id = ?").run(user.id);       // the campaign starts again
   if (req.body.scores === true) {
     db.prepare("DELETE FROM scores WHERE user_id = ?").run(user.id);
   }
@@ -79,6 +81,8 @@ router.delete("/admin/captains/:name", requireAdmin, (req, res) => {
     db.prepare("DELETE FROM rivals WHERE user_id = ? OR rival_id = ?").run(user.id, user.id);
     db.prepare("DELETE FROM quest_progress WHERE user_id = ?").run(user.id);
     db.prepare("DELETE FROM weekly_winners WHERE user_id = ?").run(user.id);
+    db.prepare("DELETE FROM stage_stars WHERE user_id = ?").run(user.id);
+    db.prepare("DELETE FROM riddle_results WHERE user_id = ?").run(user.id);
     db.prepare("DELETE FROM users WHERE id = ?").run(user.id);
     db.exec("COMMIT");
   } catch (error) {

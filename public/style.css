@@ -1,3 +1,4 @@
+/* AI note: written with help from Claude (Anthropic), as allowed for this assignment. */
 /* Black Tides - styles. Colours and type follow the prototype:
    night water, bone for the player, rust for raiders, brass for gold, green for the sonar. */
 :root {
@@ -1767,3 +1768,85 @@ body.touch-play[data-screen="game"] .fullscreen-button { left: auto; right: 14px
 .rival-form .rival-picker .brass-drop-button { width: 100%; }
 .rival-form .rival-scroll { top: auto; bottom: calc(100% + 12px); left: 0; right: auto; width: 100%; animation: none; }
 .rival-scroll .rival-option { gap: 12px; padding: 6px 8px; }
+
+/* ===== Gamification: promotion ceremony, stage stars, unlocks, Captain's Riddle ===== */
+.promo-overlay { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 16px;
+  background: radial-gradient(ellipse at 50% 45%, rgba(40,28,10,0.72), rgba(2,6,8,0.92)); animation: promo-fade 0.35s ease-out both; }
+.promo-overlay[hidden] { display: none; }
+.promo-card { position: relative; overflow: hidden; width: min(520px, 100%); padding: 30px 28px 26px; text-align: center; border-radius: 10px;
+  background: linear-gradient(180deg, #4a3a2b 0%, #2e241b 60%, #241c15 100%); border: 2px solid #c9a65e;
+  box-shadow: inset 0 0 0 3px #2b231d, inset 0 0 0 5px rgba(243,212,138,0.55), 0 0 60px rgba(243,212,138,0.35), 0 24px 60px rgba(0,0,0,0.8);
+  animation: promo-rise 0.55s cubic-bezier(.2,1.4,.4,1) both; }
+.promo-rays { position: absolute; inset: -60%; z-index: 0; pointer-events: none;
+  background: repeating-conic-gradient(from 0deg, rgba(243,212,138,0.05) 0deg 8deg, transparent 8deg 20deg); animation: promo-spin 30s linear infinite; }
+.promo-card > *:not(.promo-rays) { position: relative; z-index: 1; }
+.promo-kicker { margin: 0; font-family: "Cinzel", Georgia, serif; font-size: 0.8rem; letter-spacing: 0.22em; text-transform: uppercase; color: #cdb27a; }
+.promo-title { margin: 4px 0 10px; font-family: "Cinzel", Georgia, serif; font-weight: 900; font-size: clamp(2rem, 6vw, 2.8rem); color: #f3d48a; text-shadow: 0 2px 0 #1a120c, 0 0 24px rgba(243,212,138,0.5); }
+.promo-insignia { display: flex; justify-content: center; gap: 6px; min-height: 34px; margin-bottom: 8px; }
+.promo-insignia i { width: 26px; height: 26px; background: linear-gradient(180deg, #fbe7a6, #c9993c); clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+  filter: drop-shadow(0 2px 0 #1a120c); animation: promo-star 0.4s ease-out both; }
+.promo-insignia i.dim { background: rgba(243,212,138,0.18); }
+.promo-rank { margin: 0 0 16px; display: grid; gap: 2px; color: #eadbc0; }
+.promo-rank b { font-family: "Cinzel", Georgia, serif; font-size: 1.7rem; color: #fff3cf; }
+.promo-rank small { color: #bfa77a; font-family: var(--mono); }
+.promo-unlocks { margin: 0 auto 20px; padding: 12px 14px; max-width: 400px; border-radius: 8px; background: rgba(0,0,0,0.28); border: 1px solid rgba(201,166,94,0.45); }
+.promo-unlocks[hidden] { display: none; }
+.promo-unlocks h3 { margin: 0 0 8px; font-family: "Cinzel", Georgia, serif; font-size: 0.95rem; color: #f3d48a; }
+.promo-unlocks ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.promo-unlocks li { display: grid; justify-items: center; gap: 4px; min-width: 90px; color: #eadbc0; font-size: 0.9rem; }
+.unlock-swatch { width: 40px; height: 40px; border-radius: 50%; background: var(--sail); border: 2px solid #c9a65e; box-shadow: inset 0 -6px 10px rgba(0,0,0,0.35); }
+.promo-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+@keyframes promo-fade { from { opacity: 0; } }
+@keyframes promo-rise { from { opacity: 0; transform: translateY(30px) scale(0.92); } }
+@keyframes promo-spin { to { transform: rotate(360deg); } }
+@keyframes promo-star { from { opacity: 0; transform: scale(0.2) rotate(-40deg); } }
+@media (prefers-reduced-motion: reduce) { .promo-overlay, .promo-card, .promo-rays, .promo-insignia i { animation: none; } }
+body.a11y-reduce-motion .promo-overlay, body.a11y-reduce-motion .promo-card, body.a11y-reduce-motion .promo-rays, body.a11y-reduce-motion .promo-insignia i { animation: none; }
+.over-stars { display: grid; justify-items: center; gap: 4px; margin: 0; }
+.over-stars[hidden] { display: none; }
+.star-row { display: flex; gap: 10px; }
+.star-row i, .node-stars i { display: inline-block; background: linear-gradient(180deg, #fbe7a6, #c9993c);
+  clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); }
+.star-row i { width: 36px; height: 36px; filter: drop-shadow(0 3px 0 #1a120c); animation: star-pop 0.45s cubic-bezier(.2,1.6,.4,1) both; }
+.star-row i:nth-child(2) { width: 44px; height: 44px; margin-top: -6px; }
+.star-row i.off, .node-stars i.off { background: rgba(243,212,138,0.16); }
+.star-rules { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; font-size: 0.8rem; line-height: 1.35; text-align: center; }
+.star-rules li.on { color: #f3d48a; }
+.star-rules li.off { color: #9a8a6e; }
+.star-rules li.best { color: #bff0c8; }
+@keyframes star-pop { from { opacity: 0; transform: scale(0.1) rotate(-60deg); } }
+.a11y-reduce-motion .star-row i { animation: none; }
+.over-xp { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; margin: 0; }
+.over-xp .xp-box { margin: 0; }
+.over-xp[hidden] { display: none; }
+.over-xp-gain { font-family: "Cinzel", Georgia, serif; font-size: 1.2rem; color: #6fe0a8; }
+/* stars under each node on the campaign map */
+.node-stars { margin-top: 3px; display: flex; gap: 2px; padding: 2px 5px; border-radius: 10px; background: rgba(26,18,8,0.75); }
+.node-stars i { width: clamp(9px, 1.1vw, 14px); height: clamp(9px, 1.1vw, 14px); }
+.map-star-goal { display: block; font-size: 0.82rem; color: #f3d48a; }
+/* locked sails and flags in the Shipyard (unlocked by rank or campaign stars) */
+.sail-swatch, .flag-tile { position: relative; }
+.sail-swatch.locked, .flag-tile.locked { filter: grayscale(0.85) brightness(0.55); cursor: not-allowed; }
+.sail-swatch.locked::after, .flag-tile.locked::after { content: ""; position: absolute; right: -4px; bottom: -4px; width: 18px; height: 18px; border-radius: 50%;
+  background: #2a1d12 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='5' y='11' width='14' height='10' rx='2' fill='%23f3d48a'/%3E%3Cpath d='M8 11V8a4 4 0 0 1 8 0v3' fill='none' stroke='%23f3d48a' stroke-width='2.5'/%3E%3C/svg%3E") center / 12px no-repeat; box-shadow: 0 0 0 2px #c9a65e; filter: none; }
+.ship-unlocks { margin: 0 0 6px; font-size: 0.85rem; color: #f3d48a; font-family: "Cinzel", Georgia, serif; }
+.ship-unlocks:empty { display: none; }
+/* the Captain's Riddle (Daily Challenge screen) */
+.riddle { margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px dashed rgba(243,212,138,0.35); }
+.riddle .ribbon-label { float: none; display: inline-block; }
+.riddle-meta { margin: 6px 0 4px; font-size: 0.78rem; color: #c9b896; }
+.riddle-meta b { color: #ffd36b; }
+.riddle-question { margin: 0 0 10px; font-family: Georgia, serif; font-size: 1.05rem; line-height: 1.4; color: #f6ead0; }
+.riddle-answers { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.riddle-answers button { min-height: 42px; padding: 6px 10px; border-radius: 6px; cursor: pointer; text-align: left; font: inherit; font-size: 0.9rem; color: #f3e6c8;
+  background: linear-gradient(180deg, #4b3d31, #2f261f); border: 1px solid #a8874c; box-shadow: inset 0 0 0 1px #1d1610; transition: transform 0.12s, border-color 0.2s; }
+.riddle-answers button:hover:not(:disabled), .riddle-answers button:focus-visible { border-color: #f3d48a; transform: translateY(-1px); }
+.riddle-answers button:disabled { cursor: default; opacity: 0.55; }
+.riddle-answers button.right { opacity: 1; border-color: #8ff0c4; box-shadow: inset 0 0 0 2px #5fd39b; color: #dcffe9; }
+.riddle-answers button.wrong { opacity: 1; border-color: #de6a48; box-shadow: inset 0 0 0 2px #de6a48; }
+.riddle-result { margin: 8px 0 0; min-height: 1.3em; font-size: 0.9rem; color: #eadbc0; }
+.riddle-result.good { color: #8ff0c4; } .riddle-result.bad { color: #f0a58e; }
+@media (max-width: 520px) { .riddle-answers { grid-template-columns: 1fr; } }
+.riddle[hidden] { display: none; }
+.map-node.current { z-index: 4; }
+.map-node .node-target { z-index: 6; }

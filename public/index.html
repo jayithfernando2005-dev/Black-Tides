@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+<!-- Black Tides. AI note: written with help from Claude (Anthropic), as allowed for this assignment. -->
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -319,6 +320,7 @@
           <div class="ship-custom-body">
             <canvas class="ship-preview" id="ship-preview" width="300" height="190" aria-label="Preview of your ship"></canvas>
             <form class="ship-form" id="ship-form">
+              <p class="ship-unlocks" id="ship-unlocks"></p>
               <label class="ship-name">Ship's name <input id="ship-name" maxlength="24" placeholder="e.g. Sea Serpent" autocomplete="off"></label>
               <fieldset class="ship-choices"><legend>Sails</legend><div class="sail-swatches" id="sail-swatches"></div></fieldset>
               <fieldset class="ship-choices"><legend>Flag</legend><div class="flag-tiles" id="flag-tiles"></div></fieldset>
@@ -436,6 +438,14 @@
           </div>
 
           <div class="daily-side">
+            <!-- The Captain's Riddle: a trivia question a day from Open Trivia DB (js/riddle.js, server/riddleRoutes.js) -->
+            <div class="riddle" id="riddle">
+              <h2 class="ribbon-label">Captain's Riddle</h2>
+              <p class="riddle-meta" id="riddle-meta"></p>
+              <p class="riddle-question" id="riddle-question">Loading today's riddle...</p>
+              <div class="riddle-answers" id="riddle-answers"></div>
+              <p class="riddle-result" id="riddle-result" role="status"></p>
+            </div>
             <!-- Daily quests (js/quests.js, server/quests.js) -->
             <div class="quests" id="quests">
               <h2 class="ribbon-label">Daily quests</h2>
@@ -856,6 +866,11 @@
         <div class="panel" id="over-panel" hidden>
           <div class="head"><h2 id="over-title">Ship sunk</h2><span class="chip best" id="over-best" hidden>New personal best</span></div>
           <p class="victory-line" id="over-victory" hidden></p>
+          <!-- stage stars (js/screens.js, server/stars.js) -->
+          <div class="over-stars" id="over-stars" hidden>
+            <div class="star-row" id="over-star-row" aria-hidden="true"></div>
+            <ul class="star-rules" id="over-star-rules"></ul>
+          </div>
           <dl class="sum">
             <dt>Wave reached</dt><dd id="over-wave">1</dd>
             <dt>Ships sunk</dt><dd id="over-sunk">0</dd>
@@ -867,6 +882,7 @@
             <dt>Score</dt><dd id="over-score">0</dd>
           </dl>
           <p class="msg good" id="over-badges" hidden></p>
+          <div class="over-xp" id="over-xp" hidden><b class="over-xp-gain" id="over-xp-gain">+0 XP</b><div class="xp-box" id="over-xp-rank"></div></div>
           <p class="small" id="over-note" role="status"></p>
           <div class="row">
             <button type="button" class="go" id="next-stage-button" hidden>Next stage</button>
@@ -882,6 +898,25 @@
       <p class="msg" id="battle-message" role="status" aria-live="polite"></p>
     </section>
   </main>
+
+  <!-- Promotion ceremony when a captain rises in rank (js/promotion.js) -->
+  <div class="promo-overlay" id="promo" hidden role="dialog" aria-modal="true" aria-labelledby="promo-title">
+    <div class="promo-card">
+      <div class="promo-rays" aria-hidden="true"></div>
+      <p class="promo-kicker">By order of the Admiralty</p>
+      <h2 class="promo-title" id="promo-title">Promoted!</h2>
+      <div class="promo-insignia" id="promo-insignia" aria-hidden="true"></div>
+      <p class="promo-rank"><span>You are now</span> <b id="promo-rank">Gunner</b> <small id="promo-level">Rank 3 of 8</small></p>
+      <div class="promo-unlocks" id="promo-unlocks-box">
+        <h3>Unlocked for your ship</h3>
+        <ul id="promo-unlocks"></ul>
+      </div>
+      <div class="promo-actions">
+        <button type="button" class="plaque-button action-plaque save-plaque" id="promo-ok">Aye, Captain!</button>
+        <button type="button" class="plaque-button action-plaque" id="promo-yard">Visit the Shipyard</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Live sea news pop-ups (js/liveFeed.js) -->
   <div class="toasts" id="toasts" aria-live="polite"></div>

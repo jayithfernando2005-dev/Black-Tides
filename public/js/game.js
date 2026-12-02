@@ -1,3 +1,4 @@
+// AI note: written with help from Claude (Anthropic), as allowed for this assignment.
 // game.js - the battle itself: the game loop, the player's ship, waves,
 // bosses, storms, power-ups, pausing, and the end of the battle.
 // It talks to the screens only through events (battle:start, battle:over, ...).
@@ -327,7 +328,7 @@ async function winStage() {
   const result = summary();
   result.victory = true;
   try {
-    result.campaign = await completeStage(run.stage.id);
+    result.campaign = await completeStage(run.stage.id, ship.hull / stats.maxHull);
     run.bankedGold = result.campaign.gold;
   } catch (error) {
     result.campaignError = error.message;
