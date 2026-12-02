@@ -1,4 +1,3 @@
-// AI note: written with help from Claude (Anthropic), as allowed for this assignment.
 // stars.js - stage stars. Each won campaign stage earns 1 to 3 stars:
 //   star 1 - win the stage
 //   star 2 - finish with at least half of your hull left

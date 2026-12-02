@@ -1,4 +1,3 @@
-// AI note: written with help from Claude (Anthropic), as allowed for this assignment.
 // promotion.js - the promotion ceremony. It listens for two events:
 //   rank:up    - api.js emits it when ANY server reply carries a "promotion" (server/promotion.js)
 //   unlock:new - screens.js emits it when campaign stars unlock something

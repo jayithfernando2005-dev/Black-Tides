@@ -1,4 +1,3 @@
-// AI note: written with help from Claude (Anthropic), as allowed for this assignment.
 // riddle.js - the Captain's Riddle card on the Daily Challenge screen. The question comes
 // from Open Trivia DB, but always through our server (GET /api/riddle), which keeps the
 // right answer in the session. Clicking an answer sends it to be checked (POST /api/riddle/answer).

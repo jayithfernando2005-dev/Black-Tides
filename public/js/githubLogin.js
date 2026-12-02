@@ -1,4 +1,3 @@
-// AI note: written with help from Claude (Anthropic), as allowed for this assignment.
 // githubLogin.js - the "Sign in with GitHub" button on the login screen. The button is a
 // plain link to OUR server (/api/auth/github); the server does the whole OAuth exchange.
 // This file only shows the button when the server has GitHub keys, carries the "Stay logged

@@ -1,4 +1,3 @@
-// AI note: written with help from Claude (Anthropic), as allowed for this assignment.
 // unlocks.js - what a captain has earned the right to fly. Sail colours and flags are
 // unlocked by rank (from XP) or by campaign stars. Rewards are only for looks, never for
 // power, so the leaderboard stays fair. Everything is worked out here, on the server.

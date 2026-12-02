@@ -1,4 +1,3 @@
-// AI note: written with help from Claude (Anthropic), as allowed for this assignment.
 // riddleRoutes.js - the Captain's Riddle: one trivia question a day for each captain, from
 // Open Trivia DB (triviaApi.js). A right answer pays gold, and answering right on days in
 // a row builds a streak that pays more (up to 5 days).

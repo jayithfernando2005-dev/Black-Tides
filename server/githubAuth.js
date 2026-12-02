@@ -1,4 +1,3 @@
-// AI note: written with help from Claude (Anthropic), as allowed for this assignment.
 // githubAuth.js - "Sign in with GitHub", using the OAuth 2.0 authorization code flow.
 // This is a second way to establish a captain's identity, next to username + password:
 // here we never see or store a password at all - GitHub checks who the player is.

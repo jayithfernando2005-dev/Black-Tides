@@ -1,4 +1,3 @@
-// AI note: written with help from Claude (Anthropic), as allowed for this assignment.
 // triviaApi.js - the only file that talks to Open Trivia DB (https://opentdb.com), the free
 // question service behind the Captain's Riddle. Like fishApi.js it is an adapter: the rest
 // of the game only ever sees { question, answers, correct, category, difficulty }.

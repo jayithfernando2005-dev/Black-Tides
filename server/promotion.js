@@ -1,4 +1,3 @@
-// AI note: written with help from Claude (Anthropic), as allowed for this assignment.
 // promotion.js - spots when a captain has been promoted to a new rank.
 //
 // XP can grow in many places (a battle, a stage, a sonar puzzle, the daily challenge, the

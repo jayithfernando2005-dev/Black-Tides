@@ -1,4 +1,3 @@
-// AI note: written with help from Claude (Anthropic), as allowed for this assignment.
 // shipRoutes.js - ship customisation: a name, a sail colour and a flag.
 //   POST /api/profile/ship  { name, sail, flag }
 //   GET  /api/unlocks       which sails and flags this captain has unlocked (rank and stars)
