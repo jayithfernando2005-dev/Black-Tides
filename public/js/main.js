@@ -19,6 +19,7 @@ import "./fullscreen.js";
 import "./battleBg.js";
 import "./brassSelect.js";
 import "./promotion.js";
+import "./githubLogin.js";
 import { loadMenuScene } from "./menuScene.js";
 
 await runSplash([loadMenuScene]);   // the loading screen first, like a real game

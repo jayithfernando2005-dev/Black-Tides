@@ -1,3 +1,4 @@
+// AI note: written with help from Claude (Anthropic), as allowed for this assignment.
 // authRoutes.js - register, log in, log out, "who am I?" and "stay logged in".
 const express = require("express");
 const { publish } = require("./liveEvents");
@@ -98,6 +99,7 @@ router.get("/me", (req, res) => {
     memberSince: user ? user.created_at : null,
     remember: req.session.remember === true,
     admin: Boolean(user && user.role === "admin"),
+    github: user && user.github_login ? user.github_login : null,
     rank: rankOf(req.session.userId).title
   });
 });
@@ -115,4 +117,7 @@ router.post("/remember", requireLogin, async (req, res) => {
   }
 });
 
+// startSession is shared with githubAuth.js, so both ways of logging in end the same way.
 module.exports = router;
+module.exports.startSession = startSession;
+module.exports.USERNAME_RULE = USERNAME_RULE;

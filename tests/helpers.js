@@ -12,6 +12,8 @@ const weather = { code: 95, wind: 41, temperature: 28, calls: 0 };
 // The pretend Open Trivia DB: always the same question, text encoded like the real one (url3986).
 const trivia = { calls: 0, code: 0 };
 const enc = (text) => encodeURIComponent(text);
+// The pretend GitHub: the code "good-code" is accepted and belongs to this GitHub user.
+const github = { id: 4242, login: "sea-dog", lastBody: null };
 
 function listen(server) {
   return new Promise((resolve) => server.listen(0, "127.0.0.1", () => resolve(server.address().port)));
@@ -21,6 +23,27 @@ function listen(server) {
 async function startGame() {
   const pretend = http.createServer((req, res) => {
     res.setHeader("Content-Type", "application/json");
+    if (req.url.startsWith("/gh/login/oauth/access_token")) {
+      let body = "";
+      req.on("data", (chunk) => { body += chunk; });
+      req.on("end", () => {
+        github.lastBody = JSON.parse(body);
+        const ok = github.lastBody.code === "good-code" && github.lastBody.client_secret === "test-secret";
+        res.end(JSON.stringify(ok ? { access_token: "pretend-token", token_type: "bearer" } : { error: "bad_verification_code" }));
+      });
+      return;
+    }
+    if (req.url.startsWith("/ghapi/user")) {
+      const ok = req.headers.authorization === "Bearer pretend-token";
+      res.statusCode = ok ? 200 : 401;
+      res.end(JSON.stringify(ok ? { id: github.id, login: github.login, avatar_url: "http://127.0.0.1:" + req.socket.localPort + "/gh-avatar.png?v=4" } : { message: "Bad credentials" }));
+      return;
+    }
+    if (req.url.startsWith("/gh-avatar.png")) {
+      res.setHeader("Content-Type", "image/png");
+      res.end(Buffer.from("89504e470d0a1a0a", "hex"));
+      return;
+    }
     if (req.url.startsWith("/trivia/api_token.php")) {
       res.end(JSON.stringify({ response_code: 0, token: "pretend-token" }));
     } else if (req.url.startsWith("/trivia/api.php")) {
@@ -44,7 +67,11 @@ async function startGame() {
   process.env.FISH_API_URL = "http://127.0.0.1:" + pretendPort + "/fish";
   process.env.WEATHER_API_URL = "http://127.0.0.1:" + pretendPort + "/weather";
   process.env.TRIVIA_API_URL = "http://127.0.0.1:" + pretendPort + "/trivia/api.php";
-  process.env.TRIVIA_GAP_MS = "0";                // no 5-second wait between pretend calls
+  process.env.TRIVIA_GAP_MS = "0";
+  process.env.GITHUB_OAUTH_URL = "http://127.0.0.1:" + pretendPort + "/gh";
+  process.env.GITHUB_API_URL = "http://127.0.0.1:" + pretendPort + "/ghapi";
+  process.env.GITHUB_CLIENT_ID = "test-client";
+  process.env.GITHUB_CLIENT_SECRET = "test-secret";                // no 5-second wait between pretend calls
 
   const app = require("../server/app");
   const server = http.createServer(app);
@@ -80,6 +107,14 @@ class Captain {
   }
 
   get(path) { return this.request("GET", path); }
+
+  // A GET that does not follow redirects: { status, location } (for the GitHub sign-in steps).
+  async visit(path) {
+    const response = await fetch(this.base + path, { headers: { Cookie: this.cookie }, redirect: "manual" });
+    const setCookie = response.headers.get("set-cookie");
+    if (setCookie) this.cookie = setCookie.split(";")[0];
+    return { status: response.status, location: response.headers.get("location") || "" };
+  }
   post(path, body = {}) { return this.request("POST", path, body); }
 
   async register(username, password = "seacaptain1") {
@@ -94,4 +129,4 @@ function newName(prefix = "cap") {
   return (prefix + counter + "_" + Math.floor(Math.random() * 1000)).slice(0, 20);
 }
 
-module.exports = { startGame, Captain, newName, fish, weather, trivia };
+module.exports = { startGame, Captain, newName, fish, weather, trivia, github };

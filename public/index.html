@@ -77,6 +77,11 @@
           <button type="button" class="ghost" data-nav="register"><img class="btn-icon" src="img/login-scroll.png" alt="">Create an account</button>
           <button type="button" class="ghost" id="guest-button">Play as guest<img class="btn-icon" src="img/login-compass.png" alt=""></button>
         </div>
+        <!-- Sign in with GitHub (js/githubLogin.js, server/githubAuth.js). Shown only when the server has GitHub keys. -->
+        <a class="ghost github-button" id="github-button" href="/api/auth/github" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3a7 7 0 1 1-2.6 13.5L9 19H7v2H3v-4l6.5-6.5A7 7 0 0 1 14 3Zm2 4.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z" fill="currentColor"/></svg>
+          Sign in with GitHub
+        </a>
         <p class="small center">Guests can play, but their scores are not saved.</p>
       </form>
     </section>

@@ -137,6 +137,12 @@ addColumnIfMissing("users", "role", "TEXT NOT NULL DEFAULT 'captain'");
 // NULL means "not checked yet" (older accounts): it is filled in quietly the first time.
 addColumnIfMissing("users", "rank_level", "INTEGER");
 
+// Sign in with GitHub: the GitHub account a captain is linked to. Unique, so one GitHub
+// account can only ever belong to one captain (NULL for captains with a password).
+addColumnIfMissing("users", "github_id", "TEXT");
+addColumnIfMissing("users", "github_login", "TEXT");
+db.exec("CREATE UNIQUE INDEX IF NOT EXISTS users_github_id ON users (github_id)");
+
 // Stage stars: the best number of stars (1-3) a captain has earned on each campaign stage.
 db.exec(`
   CREATE TABLE IF NOT EXISTS stage_stars (

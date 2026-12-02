@@ -19,6 +19,7 @@ const questRoutes = require("./questRoutes");
 const shipRoutes = require("./shipRoutes").router;
 const statsRoutes = require("./statsRoutes");
 const riddleRoutes = require("./riddleRoutes");
+const githubAuth = require("./githubAuth");
 const { promotionCheck } = require("./promotion");
 
 const requestLog = require("./requestLog");
@@ -71,5 +72,6 @@ app.use("/api", questRoutes);
 app.use("/api", shipRoutes);
 app.use("/api", statsRoutes);
 app.use("/api", riddleRoutes);
+app.use("/api", githubAuth);
 
 module.exports = app;

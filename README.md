@@ -160,7 +160,7 @@ One sonar picture per day, the same for every captain (menu → **Daily challeng
 npm test
 ```
 
-Runs 59 tests with Node's built-in test runner (`node --test`), from the `tests` folder. Each test file starts the real server on a spare port with a throwaway in-memory database and a pretend Fish API and weather service, so the tests need no internet and never touch `blacktides.db`. They check accounts and password hashing, guest limits, fake pictures, that puzzle answers never reach the browser, campaign anti-cheat, the Daily Challenge rules, the live news stream, and the weather rules.
+Runs 67 tests with Node's built-in test runner (`node --test`), from the `tests` folder. Each test file starts the real server on a spare port with a throwaway in-memory database and a pretend Fish API and weather service, so the tests need no internet and never touch `blacktides.db`. They check accounts and password hashing, guest limits, fake pictures, that puzzle answers never reach the browser, campaign anti-cheat, the Daily Challenge rules, the live news stream, and the weather rules.
 
 `server.js` only starts the server; the routes live in `server/app.js`, so the tests can start the same app. The Fish API and weather addresses can be changed with the `FISH_API_URL` and `WEATHER_API_URL` environment variables (the tests use this).
 
@@ -212,3 +212,15 @@ Tests: `npm test` now runs 49 tests (new: quests, ship customisation, the weekly
 - **Stage stars.** Each won stage earns 1 to 3 stars: win; finish with at least half your hull; a perfect sonar (at least one reload, no wrong count). The sonar star is counted on the server during the stage run, and the best result per stage is kept in the `stage_stars` table. Stars show on the end panel, the campaign map and the progress list, and give XP.
 - **Captain's Riddle (Open Trivia DB).** On the Daily Challenge screen, captains get one trivia question a day from the free Open Trivia DB API (no key), through our server: `GET /api/riddle` and `POST /api/riddle/answer`. The right answer stays in the session. A right answer pays 20 gold, plus 10 for each day of a streak (up to 70). `server/triviaApi.js` keeps a cache of questions refilled in the background (the service allows one request every 5 seconds), uses a session token so questions do not repeat, decodes the `url3986` text, and falls back to built-in questions if the service is down. `TRIVIA_API_URL` and `TRIVIA_GAP_MS` let the tests use a pretend service.
 - **XP.** Riddles solved (15 XP each) and campaign stars (20 XP each) now count towards rank. The end panel shows the XP a battle earned and the rank bar.
+
+## Sign in with GitHub (OAuth 2.0)
+
+A second way to establish a captain's identity, next to username and password (`server/githubAuth.js`, `public/js/githubLogin.js`).
+
+1. `GET /api/auth/github` makes a random `state`, keeps it in the session, and redirects to GitHub's authorize page with our client id. No scopes are asked for: only the public profile is needed.
+2. The player approves on GitHub, which redirects back to `GET /api/auth/github/callback` with a one-time `code` and the `state`.
+3. The server checks the `state` (stops forged logins, CSRF; one use, 10 minutes), swaps the code for an access token server to server with the client secret, asks `https://api.github.com/user` who the player is, and forgets the token.
+4. Captains are matched by GitHub's numeric id (`users.github_id`, unique). A new one gets a free username made from the GitHub login and the GitHub picture as portrait. A GitHub account is never joined to an existing password captain just because the names match. GitHub-only captains have an empty password hash, so no password can log into them.
+5. The session is started with the same `startSession()` as a normal login (`regenerate()`, httpOnly cookie).
+
+Setup: register an OAuth app at https://github.com/settings/developers with the callback `http://localhost:3000/api/auth/github/callback`, copy `.env.example` to `.env` and fill in `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`. `npm start` reads `.env` (`node --env-file-if-exists=.env`). `.env` must never be committed. Without the keys, the GitHub button is simply hidden.

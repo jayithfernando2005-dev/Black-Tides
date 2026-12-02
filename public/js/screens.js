@@ -50,7 +50,7 @@ const SCREENS = {
 const OPEN_SCREENS = ["login", "register"];      // screens for people not signed in
 
 // Who is playing: a captain with a username, a guest, or nobody yet.
-const player = { username: null, guest: false, memberSince: null, remember: false, admin: false, rank: null };
+const player = { username: null, guest: false, memberSince: null, remember: false, admin: false, rank: null, github: null };
 let current = null;
 let routeArg = "";            // the part after the screen name, e.g. the captain in #/captain/Anne
 
@@ -67,6 +67,7 @@ function setPlayer(details) {
   player.remember = details.remember === true;
   player.admin = details.admin === true;
   player.rank = details.rank || null;
+  player.github = details.github || null;
   emit("player:changed", { ...player });
 }
 
@@ -245,7 +246,8 @@ const loaders = {
       $("profile-name").textContent = profile.username;
       myPortrait = { avatar: profile.avatar, avatarVersion: profile.avatarVersion };
       renderPortrait($("profile-portrait"), profile.username, profile.avatar, profile.avatarVersion);
-      $("profile-since").textContent = "Member since " + formatDate(profile.memberSince);
+      $("profile-since").textContent = "Member since " + formatDate(profile.memberSince) +
+        (player.github ? " · Signs in with GitHub (@" + player.github + ")" : "");
       $("profile-rank").textContent = profile.rank ? "#" + profile.rank : "Unranked";
       $("profile-gold").textContent = profile.gold;
       renderRank($("profile-xp"), profile.captainRank);

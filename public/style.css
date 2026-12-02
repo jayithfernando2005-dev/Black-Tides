@@ -1850,3 +1850,9 @@ body.a11y-reduce-motion .promo-overlay, body.a11y-reduce-motion .promo-card, bod
 .riddle[hidden] { display: none; }
 .map-node.current { z-index: 4; }
 .map-node .node-target { z-index: 6; }
+/* Sign in with GitHub (login screen) */
+.auth .github-button { width: 100%; text-decoration: none; color: #f3e6c8; text-shadow: none; border-radius: 4px;
+  background: linear-gradient(180deg, #3b3f46 0%, #24292f 60%, #1b1f24 100%); border-color: #c9a65e; }
+.auth .github-button:hover { color: #fff; background: linear-gradient(180deg, #4a4f57 0%, #2d333b 60%, #22272e 100%); }
+.auth .github-button[hidden] { display: none; }
+.auth .github-button svg { width: 22px; height: 22px; }
