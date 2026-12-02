@@ -1,4 +1,3 @@
-// AI note: written with help from Claude (Anthropic), as allowed for this assignment.
 // gamification.test.js - rank promotions, unlocks, stage stars and the Captain's Riddle.
 const { test, before, after, mock } = require("node:test");
 const assert = require("node:assert/strict");
