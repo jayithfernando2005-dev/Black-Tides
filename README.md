@@ -1,226 +1,308 @@
 # Black Tides
 
-A 2D top-down naval shooter for CIS045-3 Distributed Service Architectures (Assignment 1).
-Every cannon reload is a sonar puzzle from the Fish Game API: count the fish to reload,
-and gamble on the chest count for gold.
+A 2D naval shooter for **CIS045-3 Distributed Service Architectures (Assignment 1)**.
+You command a ship against raider fleets across nine campaign stages. When your cannons run
+out, you pull the sonar lever: the game fetches a live puzzle from the **Fish Game API**, and
+counting the fish correctly reloads your guns.
 
-## How to run
+Around that core there is a full progression system: ranks, unlocks, stage stars, daily
+quests, a Daily Challenge, a daily trivia riddle, a weekly tournament, rivals and live news.
 
-1. Install Node.js 22.13 or newer (the LTS version from nodejs.org).
-2. Open this folder in VS Code and open a terminal (Terminal > New Terminal).
-3. Install the packages (only needed once):
+- References, credits: [REFERENCES.md](REFERENCES.md)
+
+---
+
+## 1. How to run
+
+1. Install **Node.js 22.13 or newer** (LTS from https://nodejs.org).
+2. Open this folder in VS Code and open a terminal (**Terminal → New Terminal**).
+3. Install the packages (only once):
 
        npm install
 
-4. Start the server:
+4. Optional, for **Sign in with GitHub**: copy `.env.example` to `.env` and fill it in
+   (see [section 7](#7-setting-up-sign-in-with-github)). Without it, everything else works
+   and the GitHub button is simply hidden.
+5. Start the server:
 
-       node server.js
+       npm start
 
-5. Open http://localhost:3000 in Chrome.
+6. Open http://localhost:3000 in Chrome.
 
-A warning saying "SQLite is an experimental feature" is normal.
-The database file `blacktides.db` is created by itself the first time the server runs.
+Good to know:
+- The warning "SQLite is an experimental feature" is normal: Node's built-in SQLite is still new.
+- `blacktides.db` (the database) is created by itself the first time the server runs.
+- The terminal prints one line for each request the game makes (time, address, status,
+  milliseconds, captain). To turn it off: `$env:LOG_REQUESTS="0"; npm start` (PowerShell).
+- To make a captain an admin: `npm run make-admin -- <username>` (add `remove` to undo).
 
-## Screens and navigation
+## 2. How to play
 
-Every screen has its own address, so the browser's Back and Forward buttons work.
-Escape on any screen goes back to the main menu.
+| Action | Keys |
+|---|---|
+| Steer | W A S D or the arrow keys |
+| Aim and fire | Move the mouse, click |
+| Sonar reload | R (or pull the lever) |
+| Special shots | 1–4, or Q to cycle |
+| Pause | P or Esc |
+| Full screen | F |
 
-| Screen | Address | Reached from |
-|---|---|---|
-| Log in | `#/login` | Start, Log out |
-| Create account | `#/register` | Log in |
-| Main menu | `#/menu` | After log in or Play as guest; every screen's Main menu button |
-| Campaign map | `#/map` | Set sail (menu, How to play, Shipyard), end-of-battle panel |
-| Battle | `#/game` | Set sail on the map (a stage) or Endless voyage |
-| Shipyard | `#/shipyard` | Menu (also opens inside the battle after each wave) |
-| Leaderboard | `#/leaderboard` | Menu, end-of-battle panel |
-| Captain profile | `#/profile` | Menu, Achievements |
-| Achievements | `#/achievements` | Menu, Captain profile |
-| How to play | `#/howto` | Menu |
-| Settings | `#/settings` | Menu |
+On phones and tablets, a joystick steers and a finger on the sea aims and fires.
 
-Inside the battle: sonar panel (R), pause panel (P or Esc), Shipyard panel between waves,
-and the end-of-battle panel (Enter plays again, M returns to the menu).
+**The sonar.** Count the fish in the picture to reload. Counting the treasure chests right
+too pays gold and loads a broadside. A wrong count jams the sonar for a moment.
 
-## The Naval Campaign
+**Ways to play:**
+- **Naval Campaign:** nine stages, each with a goal and a twist (fog, storms, flagships, the
+  kraken). Winning unlocks the next stage. Each win earns 1–3 stars.
+- **Endless voyage:** waves until you sink, in the real weather of a chosen city.
+- **Daily Challenge:** the same sonar picture for every captain, timed on the server.
+- **Captain's Riddle:** one trivia question a day, with a streak bonus.
 
-Nine stages on the Campaign Map. Each stage is a battle with a goal (win a number of waves)
-and a twist: fog, storms, extra or tougher raiders, flagships, double gold.
-Winning a stage unlocks the next one and pays gold (more the first time).
+## 3. How it works
 
-The server is in charge, so the browser cannot skip ahead:
-- `server/campaign.js` holds the stage list; `GET /api/campaign` sends it with the captain's progress.
-- `POST /api/campaign/start` refuses locked stages and remembers in the session which stage started and when.
-- `POST /api/campaign/complete` only counts a stage that was started, not won impossibly fast,
-  then unlocks the next stage (saved in the `campaign` column of `progress`) and pays the reward.
+```
+Browser (public/)                Our server (server/)                  Outside services
+-----------------                --------------------                  ----------------
+screens, canvas game,   JSON     Express routes, one file      HTTP    Fish Game API
+event bus (events.js)  <----->   per feature; sessions;       <----->  Open-Meteo
+api.js = every request  HTTP     anti-cheat; adapters                   Open Trivia DB
+EventSource <- live news (SSE)   SQLite database (db.js)                GitHub OAuth + API
+```
 
-## Project structure
+- **The browser shows, the server decides.** Puzzle answers, gold, XP, stars, unlocks,
+  stage locks and roles are all checked on the server, so editing the page cannot cheat.
+- **The browser never calls outside services.** Our server calls them through adapter files
+  (`fishApi.js`, `weather.js`, `triviaApi.js`, `githubAuth.js`), so answers and secrets stay
+  on the server.
+- **Every request from the browser** goes through `public/js/api.js` as JSON over HTTP.
 
-    server.js                 starts the server and joins the parts together
-    server/
-      fishApi.js              the only file that talks to the Fish Game API
-      puzzleRoutes.js         /api/puzzle and /api/puzzle/answer (answers stay on the server)
-      authRoutes.js           register, log in, log out, who am I, stay logged in
-      passwords.js            scrypt password hashing with a random salt
-      requireLogin.js         blocks routes for people who are not logged in
-      progressRoutes.js       gold and the Shipyard
-      campaign.js, campaignRoutes.js   the nine stages and the unlock rules
-      scoreRoutes.js          scores, profile, achievements, leaderboard
-      db.js                   SQLite database and its tables
-      users.js, progress.js, scores.js, achievements.js   database helpers
-    public/
-      index.html              every screen
-      style.css               the look
-      js/main.js              starts everything
-      js/events.js            the event bus (emit / on)
-      js/screens.js           screens and navigation
-      js/game.js              the battle: game loop, waves, boss, storms, pause
-      js/renderer.js          draws the battle on the canvas
-      js/hud.js               the instrument strip above the sea
-      js/sonar.js             the sonar reload panel
-      js/shipyard.js          upgrade cards
-      js/shots.js, enemies.js, powerups.js, effects.js   parts of the battle
-      js/input.js             keyboard and mouse
-      js/settings.js          settings saved in a cookie
-      js/sound.js             sounds made with the Web Audio API
-      js/api.js               every request to our own server
-      js/campaign.js          the Campaign Map (stages, routes, chosen voyage)
-      js/mapScene.js          the living underwater scene behind the map
-      js/liveScene.js         brings the splash and menu pictures to life
-      js/battleArt.js         the painted look of the battle
+### Example: one sonar reload
+1. The player presses R. `api.js` sends `GET /api/puzzle`.
+2. `puzzleRoutes.js` calls `getFishPuzzle()` in `fishApi.js`, which asks the Fish API.
+3. The server keeps the fish and chest counts **in the session** and sends only the picture.
+4. The player answers: `POST /api/puzzle/answer`. The server checks it, updates the
+   `progress` table, and replies.
+5. The client's event bus fires and the cannons reload.
 
-## The four themes
+## 4. Project structure
 
-- **Software design:** each file has one job (high cohesion). Files talk through the event bus
-  and through `api.js`, so they do not depend on each other's insides (low coupling).
-  Only `fishApi.js` knows the Fish API's address.
-- **Event-driven programming:** browser events (keys, mouse, clicks, form submits, hashchange,
-  visibilitychange), the game loop (requestAnimationFrame), and our own events such as
-  `sonar:reloaded`, `raider:sunk`, `wave:cleared`, `battle:over`. The sound file only listens to events.
-- **Interoperability:** the browser talks to our server in JSON over HTTP; our server talks to
-  the Fish Game API (PHP) over HTTP and reads its JSON. The answers never reach the browser.
-- **Virtual identity:** accounts with scrypt-hashed, salted passwords; a signed, httpOnly,
-  SameSite session cookie; a new session id on log in; "stay logged in" for 30 days;
-  guests; settings in a separate readable cookie.
+```
+server.js                 starts the server (and fetches the first trivia questions)
+server/
+  app.js                  builds the Express app: JSON, sessions, request log, files, routes
+  db.js                   the SQLite database: tables, and columns added to older databases
 
-## Music credits
+  Accounts and identity
+  authRoutes.js           register, log in, log out, "who am I", stay logged in
+  githubAuth.js           Sign in with GitHub (OAuth 2.0)
+  passwords.js            scrypt password hashing with a random salt
+  users.js                finding and creating captains
+  requireLogin.js         gatekeeper: 401 if not logged in
+  requireAdmin.js         gatekeeper: 403 if not an admin (role read from the database)
+  avatarRoutes.js         captain portraits
+  shipRoutes.js           ship name, sail colour and flag (locked items refused)
+  saveRoutes.js           export and import a signed save file (HMAC-SHA256)
+  adminRoutes.js          the admin (harbour master) page
 
-- "The Buccaneer's Haul" by Shane Ivers – https://www.silvermansound.com (CC-BY 4.0) – menus and map
-- "Pirates!" by Eric Matyas – Soundimage.org (CC-BY 4.0) – battle
+  Outside services (adapters)
+  fishApi.js              the only file that talks to the Fish Game API
+  weather.js              Open-Meteo, with a 10-minute cache
+  triviaApi.js            Open Trivia DB, with a cache, token and backup questions
 
-Put the files in `public/audio/` as `the-buccaneers-haul.mp3` and `pirates.mp3`.
+  Game rules
+  puzzleRoutes.js         sonar puzzles (answers stay in the session)
+  progress.js, progressRoutes.js   gold and Shipyard upgrades
+  campaign.js, campaignRoutes.js   the nine stages, unlock rules, speed check
+  stars.js                1–3 stars per stage
+  scores.js, scoreRoutes.js        battles, profile, leaderboard
+  ranks.js                XP and the eight ranks
+  unlocks.js              which sails and flags each rank or star total unlocks
+  promotion.js            middleware: spots a rank-up after any POST
+  achievements.js         badges
+  daily.js, dailyRoutes.js         the Daily Challenge
+  riddleRoutes.js         the Captain's Riddle
+  quests.js, questRoutes.js        daily quests
+  weekly.js               the weekly tournament
+  captainRoutes.js        public captain pages, search and rivals
+  statsRoutes.js          statistics for the charts
 
-## Use of AI
+  Events and logging
+  liveEvents.js           live sea news: EventEmitter + Server-Sent Events (/api/live)
+  requestLog.js           one terminal line per API request
 
-Parts of this code were written with help from Claude (Anthropic), as allowed for this
-assignment. Each file says what it does; I can explain every part of it.
+public/
+  index.html              every screen
+  style.css               the look
+  js/main.js              loads every module
+  js/events.js            the client event bus (emit / on)
+  js/screens.js           screens and navigation (hashchange)
+  js/api.js               every request to our server; turns promotions into rank:up events
+  js/game.js              the battle: game loop, waves, bosses, storms, pause
+  js/renderer.js, battleArt.js, krakenArt.js   drawing the battle on the canvas
+  js/input.js, touch.js   keyboard, mouse and touch
+  js/sonar.js             the sonar reload panel
+  js/enemies.js, shots.js, hazards.js, seaEvents.js, powerups.js, effects.js, difficulty.js
+  js/campaign.js          the Campaign Map, with stars
+  js/promotion.js         the promotion ceremony (listens for rank:up)
+  js/riddle.js            the Captain's Riddle card
+  js/githubLogin.js       the Sign in with GitHub button
+  js/liveFeed.js          live news pop-ups (EventSource)
+  js/shipyard.js, shipCustomise.js, shipLook.js   upgrades and ship colours (with locks)
+  js/daily.js, quests.js, captainPage.js, adminPage.js, stats.js, story.js, shareCard.js
+  js/battleBg.js, mapScene.js, menuScene.js, liveScene.js, splash.js   living backgrounds
+  js/sound.js, stageSounds.js, music.js, uiSounds.js   sound and music
+  js/settings.js, accessibility.js, fullscreen.js, saveFile.js, guestKeeper.js
+scripts/make-admin.js     gives or removes the admin role
+tests/                    67 automated tests (see section 8)
+```
 
-## Captain portraits
+## 5. The four themes
 
-Captains can change their portrait on the Captain Profile screen (the **Change portrait** button, or click the porthole).
+### Software design (low coupling, high cohesion)
+- One router file per feature; `app.js` only connects them.
+- Adapters are the only files that know each outside service's address and format.
+- Data files (`users.js`, `scores.js`, ...) are the only places that write SQL for their tables.
+- `promotion.js` keeps the rank-up check in one middleware instead of five routes.
+- `app.js` builds the app and `server.js` starts it, so the tests can start the same app.
 
-- **Pick a pirate**: 12 ready-made portraits, saved as `preset:0` to `preset:11`.
-- **Upload a picture**: the browser crops it to a square and shrinks it to a 256 x 256 JPEG before sending it.
-- **Use my default portrait**: goes back to the portrait made from the captain's name.
+### Event-driven programming
+- **Browser events:** keys, mouse, touch, clicks, `hashchange`, `fullscreenchange`.
+- **The game loop:** `requestAnimationFrame` reads the input state every frame.
+- **Our own event bus** (`events.js`): over 40 events, such as `battle:start`,
+  `screen:shown`, `battle:over` and `rank:up`. Modules react without importing each other.
+- **Server events:** routes `publish()` news through Node's `EventEmitter`;
+  `liveEvents.js` pushes it to every open game with Server-Sent Events.
 
-Server side (`server/avatarRoutes.js`):
-- `POST /api/profile/avatar` (logged in only) takes `{ preset }`, `{ image }` or `{ reset: true }`.
-- An upload must be at most 70 KB, and its first bytes must really be a JPEG, PNG or WebP. Anything else gets 400.
-- The picture is stored in the `users` table (`avatar_image`), not as a file, so nothing can be written to the server's folders.
-- `GET /api/avatar/:username` sends the picture back with the right content type and `nosniff`.
-- The profile and leaderboard include `avatar` and `avatarVersion`, so a changed picture shows straight away.
+### Interoperability
+- The browser and our server talk JSON over HTTP.
+- Our server talks to four outside services: Fish Game API, Open-Meteo, Open Trivia DB
+  and GitHub. Each is handled in one adapter, with timeouts, error handling and, where
+  needed, caching and backup data.
 
-## Daily Challenge
+### Virtual identity
+- Passwords: scrypt with a random salt, compared with `timingSafeEqual`.
+- Sessions: signed, `httpOnly`, `SameSite=lax` cookie; a new session id after login;
+  "stay logged in" for 30 days.
+- Roles: read from the database on every request (401 not logged in, 403 not admin).
+- Sign in with GitHub: OAuth 2.0 with a `state` check; captains matched by GitHub id.
+- Signed save files (HMAC-SHA256); guests can play and keep their progress.
 
-One sonar picture per day, the same for every captain (menu → **Daily challenge**).
+## 6. Features in detail
 
-- The first request of the day makes the server fetch ONE puzzle from the Fish API and store it in the `daily_puzzles` table; everyone counts that picture all day.
-- `GET /api/daily` shows today's board but never the picture, so nobody can look before their clock starts.
-- `POST /api/daily/start` starts the clock **on the server** (stored in `daily_results`), so reloading or logging in again does not restart it.
-- `POST /api/daily/answer`: a wrong fish count adds 10 s; a right count finishes. Counting the chests right too takes 5 s off. Finishing pays 30 gold, once a day.
+### Campaign and stars
+- `GET /api/campaign` lists the stages, how far the captain has got, and their stars.
+- `POST /api/campaign/start` refuses locked stages and remembers in the session which stage
+  started, when, and the sonar answers given during it.
+- `POST /api/campaign/complete` refuses a stage that was not started or was won impossibly
+  fast (4 seconds per wave minimum), unlocks the next stage, pays the reward and works out
+  the stars:
+  - ★ win the stage
+  - ★ finish with at least half your hull
+  - ★ a perfect sonar: at least one reload and no wrong count (counted on the server)
+- The best result per stage is kept in `stage_stars`.
 
-## Live sea news (Server-Sent Events)
+### Ranks, unlocks and promotions
+- XP comes only from saved records (`server/ranks.js`): 1 per 20 points, 5 per ship,
+  50 per boss, 10 per sonar puzzle, 150 per stage, 50 per Daily Challenge, 15 per riddle,
+  20 per star. Eight ranks, from Deckhand to Admiral.
+- Each rank unlocks a sail colour or flag; the Kraken flag needs 18 stars
+  (`server/unlocks.js`, `GET /api/unlocks`). The server refuses a locked choice (403).
+- After any POST, `promotion.js` compares the captain's rank with `users.rank_level`. On a
+  rank-up, the reply carries a `promotion` and live news announces it. The browser shows
+  the ceremony, after the battle if one is running.
 
-- `GET /api/live` is a long-lived Server-Sent Events stream (`server/liveEvents.js`).
-- Routes call `publish()` when something happens: a captain joins, a stage is conquered for the first time, a top-10 personal best, a flagship sunk, or the Daily Challenge solved. Every open game receives it at once.
-- The browser (`public/js/liveFeed.js`) turns each message into a `live:news` event on the game's event bus and shows a pop-up. The menu shows how many captains are online right now.
-- Pop-ups can be turned off in **Settings → Live sea news pop-ups**.
+### Daily Challenge, Captain's Riddle and quests
+- **Daily Challenge:** one Fish API picture a day for everyone, stored in `daily_puzzles`.
+  The clock runs on the server. A wrong count adds 10 s; the right chest count takes 5 s off.
+- **Captain's Riddle:** one Open Trivia DB question a day per captain (`GET /api/riddle`,
+  `POST /api/riddle/answer`). The right answer stays in the session. 20 gold, plus 10 for
+  each day of a streak, up to 70.
+- **Daily quests:** three a day from a list of 12, claimed for gold.
 
-## Real weather (Open-Meteo)
+### Live sea news
+- `GET /api/live` is a Server-Sent Events stream. News: a new captain, a stage conquered,
+  a top-10 score, a flagship sunk, a Daily Challenge solved, a rival overtaken, a promotion.
+- Pop-ups can be turned off in Settings.
 
-- The **Endless voyage** sails in the real weather of a city chosen in Settings (Colombo, Kandy, Galle, Jaffna, Trincomalee, Luton or London).
-- `GET /api/weather?city=colombo` asks the free Open-Meteo API (no key needed) and keeps the answer for 10 minutes. Only the cities in the list can be asked for.
-- Thunderstorm → storm every wave; rain or strong wind → storms often; fog → fog; a strong wind pushes the ship harder.
-- If the weather cannot be read, the voyage simply sails in normal weather.
+### Real weather
+- The Endless voyage sails in the real weather of a chosen city (Colombo, Kandy, Galle,
+  Jaffna, Trincomalee, Luton, London). Thunderstorm means storms every wave, rain or wind
+  means storms often, fog means fog.
 
-## Automated tests
+### Captains and the community
+- Public captain pages, search, and up to 5 rivals.
+- Leaderboard with an all-time view and a weekly tournament (winners are stored).
+- Portraits (12 ready-made, an upload, or the GitHub picture), share cards, statistics charts.
+
+### Admin, saves and guests
+- Admins can rename, reset or remove captains. Admin accounts cannot be changed from the page.
+- Save files: Settings → Save file. Signed, so edited files are refused.
+- Guests can play; their progress is kept in the browser and carried into a new account.
+
+### Look, sound and accessibility
+- Living backgrounds drawn on canvas over the paintings (sea, rain, lightning, lamp light).
+- Story panels before Stage 1 and after the final stage.
+- Music and sounds made with the Web Audio API.
+- Difficulty (Easy, Normal, Hard), colour-blind colours, bigger text, reduced motion,
+  high contrast, full screen, touch controls.
+
+## 7. Setting up Sign in with GitHub
+
+1. On GitHub: **Settings → Developer settings → OAuth Apps → New OAuth App**.
+   - Homepage URL: `http://localhost:3000`
+   - Authorization callback URL: `http://localhost:3000/api/auth/github/callback`
+   - Leave wildcard matching and Device Flow unticked.
+2. Copy the Client ID, and generate a client secret.
+3. Copy `.env.example` to `.env` and fill in `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`
+   and `SESSION_SECRET` (any long random text).
+4. `npm start` reads `.env` by itself (`node --env-file-if-exists=.env`).
+
+**`.env` holds secrets and must never be committed.** It is listed in `.gitignore`.
+
+How the sign-in works (`server/githubAuth.js`):
+1. `GET /api/auth/github` makes a random `state`, keeps it in the session, and redirects
+   to GitHub. No permissions are asked for.
+2. GitHub sends the player back to `/api/auth/github/callback` with a one-time `code`.
+3. The server checks the `state` (one use, 10 minutes), swaps the code for a token using
+   the secret, asks GitHub who the player is, and forgets the token.
+4. Captains are matched by GitHub's numeric id, never by name. A new one gets a username
+   made from the GitHub login and the GitHub picture as portrait.
+5. The session starts with the same `startSession()` as a password login.
+
+## 8. Automated tests
 
 ```
 npm test
 ```
 
-Runs 67 tests with Node's built-in test runner (`node --test`), from the `tests` folder. Each test file starts the real server on a spare port with a throwaway in-memory database and a pretend Fish API and weather service, so the tests need no internet and never touch `blacktides.db`. They check accounts and password hashing, guest limits, fake pictures, that puzzle answers never reach the browser, campaign anti-cheat, the Daily Challenge rules, the live news stream, and the weather rules.
+67 tests with Node's built-in test runner, in `tests/`. Each test file starts the real
+server on a spare port with a throwaway in-memory database and pretend versions of the
+Fish API, Open-Meteo, Open Trivia DB and GitHub, so the tests need no internet and never
+touch `blacktides.db`. They cover:
 
-`server.js` only starts the server; the routes live in `server/app.js`, so the tests can start the same app. The Fish API and weather addresses can be changed with the `FISH_API_URL` and `WEATHER_API_URL` environment variables (the tests use this).
+- accounts, password hashing, sessions, guests and admin rules
+- that puzzle and riddle answers never reach the browser
+- campaign anti-cheat, stars, ranks, unlocks and promotions
+- the Daily Challenge, quests, the weekly tournament and statistics
+- live news (SSE), weather rules and save-file signatures
+- GitHub sign-in, including forged `state`, bad codes and name clashes
 
-## Battle upgrades
+Environment variables the tests use: `BLACKTIDES_DB`, `FISH_API_URL`, `WEATHER_API_URL`,
+`TRIVIA_API_URL`, `TRIVIA_GAP_MS`, `GITHUB_OAUTH_URL`, `GITHUB_API_URL`,
+`GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `LOG_REQUESTS`.
 
-- **Combo system**: sink ships within 3 seconds of each other to build a combo. Points are multiplied (x1.5 from 3 in a row, x2 from 5, up to x3). Being hit breaks the combo. The best combo is shown at the end of the battle.
-- **New enemies**: cutters (small, fast, weak) from wave 3 and ironclads (slow, armoured, heavy double shot) from wave 5. Points and gold for each type are in `public/js/enemies.js` (`REWARDS`).
-- **The kraken**: a boss that drifts across the top of the sea, sprays fans of ink and slams tentacles where your ship is (red ripples warn you first). It appears in the last wave of Kraken's Deep (stage 6) and Galleon Graveyard (stage 9), and every 10th wave of the Endless voyage.
-- **Random sea events** (`public/js/seaEvents.js`): from wave 2, a 40% chance per wave of a whirlpool (pulls ships in, tears raiders apart), a merchant to escort (stay close for 6 s: +60 gold, +250 points) or a tentacle attack. To try one in the browser console: `blackTides.seaEvent("whirlpool")`.
+## 9. Known limitations and future work
 
-## Ranks, captain pages and rivals
+- Sessions are kept in memory, so restarting the server logs everyone out. A session store,
+  HTTPS and `secure` cookies would be needed in production.
+- No limit yet on repeated login attempts.
+- GitHub sign-in: PKCE (recommended by GitHub) and linking GitHub to an existing password
+  account are not done yet.
+- The hull star trusts the hull value sent by the browser; the other checks are on the server.
+- Possible next features: daily voyage streaks and revenge bounties on rivals.
 
-- **Ranks**: XP comes from saved records only (`server/ranks.js`): 1 XP per 20 points, 5 per ship, 50 per boss, 10 per sonar puzzle, 150 per campaign stage, 50 per Daily Challenge. Eight ranks from Deckhand to Admiral, shown on the menu, profile, leaderboard and captain pages.
-- **Public captain pages**: click a name on the leaderboard (`#/captain/Name`). `GET /api/captains/:name` returns only public facts (never gold, passwords or ids).
-- **Rivals**: mark up to 5 captains as rivals (captain page or profile). The profile compares your best score with theirs, and live sea news tells both captains when one overtakes the other.
+## 10. References 
 
-## Extras
-
-- **Share cards**: "Download share card" on the end-of-battle panel and after the Daily Challenge makes a 1200 x 630 PNG with your portrait, rank and result (drawn in the browser, nothing uploaded).
-- **Admin page (Harbour master)**: `npm run make-admin -- <username>` gives a captain the admin role (`npm run make-admin -- <username> remove` takes it away). Admins see every captain and can rename, reset progress or remove accounts. The role is checked on the server for every request; admin accounts cannot be changed from the page.
-- **Save files**: Settings → Save file → Download gives a JSON file with gold, upgrades, campaign and sonar record, signed with HMAC-SHA256. Load refuses edited files and other captains' saves (a guest's save can be loaded into a new account). Scores are never in save files.
-
-## Gameplay upgrades (step 29)
-
-- **Difficulty** (Settings → Play): Easy, Normal or Hard. All the numbers live in one object in `public/js/difficulty.js` (enemy damage, speed and toughness, gold and score multipliers). The difficulty is saved with each battle.
-- **Special cannon shots**: every solved sonar puzzle loads a chain shot (slows a ship for 4 s) or a fire shot (burns and splashes nearby ships); counting the chests right too adds a broadside (5 shots in a fan). Keys 1–4 choose, Q cycles; the tray at the bottom of the battle shows what is loaded.
-- **Daily quests** (`server/quests.js`): three quests a day, the same for everyone (picked from 12 using the date). Progress comes from saved battles, solved puzzles, the Daily Challenge and stage wins. Finished quests are claimed for gold on the Daily Challenge screen; a pop-up says when one is done.
-
-## Look and feel
-
-- **Ship customisation** (Shipyard → Your ship's colours): a ship name, six sail colours (dyed on the canvas with a "multiply" blend) and six flags, shown in battle and on your captain page. `POST /api/profile/ship` only accepts the listed choices.
-- **Story**: comic-style panels before Stage 1 (once per device, or from How to play) and an ending after winning the Galleon Graveyard.
-- **Stage sounds** (`public/js/stageSounds.js`): gulls, bells, creaking timbers, thunder in storms, the kraken's roar and the whirlpool's rush, all made with the Web Audio API and played through the ambience volume.
-- **Touch controls**: on phones and tablets a joystick steers and a finger on the sea aims and fires. They sit under the sea on an upright phone and over it in landscape.
-
-## Extras
-
-- **Guest progress kept** (`public/js/guestKeeper.js`): the guest's signed save file is copied into the browser after each battle, restored next visit, and carried into a new account on sign-up.
-- **Weekly tournament** (`server/weekly.js`): the leaderboard's "Weekly tournament" tab counts battles since Monday 00:00. When a week ends its winner is stored and wears a champion's crown on their captain page.
-- **Accessibility** (Settings → Accessibility): colour-blind friendly colours, bigger text, reduced motion (no shake, calmer animations) and a high-contrast battle display.
-- **Statistics** (Profile → Statistics): SVG charts drawn by hand: score over the last 30 battles, battles per day, favourite waters and sonar accuracy (`GET /api/stats`).
-
-Tests: `npm test` now runs 49 tests (new: quests, ship customisation, the weekly tournament and statistics).
-
-## Gamification: promotions, unlocks, stage stars and the Captain's Riddle
-
-- **Rank unlocks.** Sail colours and flags are now earned: each rank (Deckhand to Admiral) unlocks something, and the Kraken flag needs 18 campaign stars (`server/unlocks.js`). The Shipyard shows locked items with a padlock, and the server refuses a locked choice (`POST /api/profile/ship` answers 403). `GET /api/unlocks` lists what is open. Rewards are only for looks, never power, so the leaderboard stays fair.
-- **Promotion ceremony.** `server/promotion.js` is middleware: after any POST by a captain it compares their rank with the rank they were last told about (`users.rank_level`). If it went up, the reply gets a `promotion` field and live sea news announces `rank:up`. In the browser, `api.js` emits a `rank:up` event for any reply with a promotion, and `promotion.js` shows the ceremony (it waits until a battle is over).
-- **Stage stars.** Each won stage earns 1 to 3 stars: win; finish with at least half your hull; a perfect sonar (at least one reload, no wrong count). The sonar star is counted on the server during the stage run, and the best result per stage is kept in the `stage_stars` table. Stars show on the end panel, the campaign map and the progress list, and give XP.
-- **Captain's Riddle (Open Trivia DB).** On the Daily Challenge screen, captains get one trivia question a day from the free Open Trivia DB API (no key), through our server: `GET /api/riddle` and `POST /api/riddle/answer`. The right answer stays in the session. A right answer pays 20 gold, plus 10 for each day of a streak (up to 70). `server/triviaApi.js` keeps a cache of questions refilled in the background (the service allows one request every 5 seconds), uses a session token so questions do not repeat, decodes the `url3986` text, and falls back to built-in questions if the service is down. `TRIVIA_API_URL` and `TRIVIA_GAP_MS` let the tests use a pretend service.
-- **XP.** Riddles solved (15 XP each) and campaign stars (20 XP each) now count towards rank. The end panel shows the XP a battle earned and the rank bar.
-
-## Sign in with GitHub (OAuth 2.0)
-
-A second way to establish a captain's identity, next to username and password (`server/githubAuth.js`, `public/js/githubLogin.js`).
-
-1. `GET /api/auth/github` makes a random `state`, keeps it in the session, and redirects to GitHub's authorize page with our client id. No scopes are asked for: only the public profile is needed.
-2. The player approves on GitHub, which redirects back to `GET /api/auth/github/callback` with a one-time `code` and the `state`.
-3. The server checks the `state` (stops forged logins, CSRF; one use, 10 minutes), swaps the code for an access token server to server with the client secret, asks `https://api.github.com/user` who the player is, and forgets the token.
-4. Captains are matched by GitHub's numeric id (`users.github_id`, unique). A new one gets a free username made from the GitHub login and the GitHub picture as portrait. A GitHub account is never joined to an existing password captain just because the names match. GitHub-only captains have an empty password hash, so no password can log into them.
-5. The session is started with the same `startSession()` as a normal login (`regenerate()`, httpOnly cookie).
-
-Setup: register an OAuth app at https://github.com/settings/developers with the callback `http://localhost:3000/api/auth/github/callback`, copy `.env.example` to `.env` and fill in `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`. `npm start` reads `.env` (`node --env-file-if-exists=.env`). `.env` must never be committed. Without the keys, the GitHub button is simply hidden.
+See [REFERENCES.md](REFERENCES.md) for the web services, libraries, documentation, music,
+fonts and pictures used, and for how AI was used in building this project.
